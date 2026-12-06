@@ -1,15 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>MaliSafari Admin Login</title>
 
 <style>
-
 body {
   margin: 0;
   font-family: Arial, sans-serif;
@@ -41,7 +37,33 @@ input {
   font-size: 16px;
 }
 
-button {
+.password-wrapper {
+  position: relative;
+  margin-top: 12px;
+}
+
+.password-wrapper input {
+  margin-top: 0;
+  padding-right: 75px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
+  margin: 0;
+  padding: 6px;
+  background: transparent;
+  color: #087a45;
+  border: none;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.login-button {
   width: 100%;
   padding: 14px;
   margin-top: 18px;
@@ -51,18 +73,17 @@ button {
   border-radius: 9px;
   font-size: 16px;
   font-weight: bold;
+  cursor: pointer;
 }
 
 #error {
   color: #b00000;
   margin-top: 12px;
 }
-
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-
 </head>
 
 <body>
@@ -70,22 +91,33 @@ button {
 <div class="login-box">
 
 <h1>🔐 MaliSafari</h1>
-
 <p>Admin Login</p>
 
 <input
   id="email"
   type="email"
   placeholder="Admin email"
+  autocomplete="username"
 >
 
-<input
-  id="password"
-  type="password"
-  placeholder="Password"
->
+<div class="password-wrapper">
+  <input
+    id="password"
+    type="password"
+    placeholder="Password"
+    autocomplete="current-password"
+  >
 
-<button id="loginButton">
+  <button
+    type="button"
+    class="toggle-password"
+    id="togglePassword"
+    aria-label="Show password"
+    aria-pressed="false"
+  >Show</button>
+</div>
+
+<button class="login-button" id="loginButton">
 Login
 </button>
 
@@ -94,19 +126,31 @@ Login
 </div>
 
 <script>
-
 const db = supabase.createClient(
   MALISAFARI_SUPABASE_URL,
   MALISAFARI_SUPABASE_KEY
 );
 
-document
-.getElementById("loginButton")
+const passwordInput = document.getElementById("password");
+const toggleButton = document.getElementById("togglePassword");
+
+toggleButton.addEventListener("click", function() {
+  const showing = passwordInput.type === "password";
+
+  passwordInput.type = showing ? "text" : "password";
+  toggleButton.textContent = showing ? "Hide" : "Show";
+  toggleButton.setAttribute("aria-label",
+    showing ? "Hide password" : "Show password");
+  toggleButton.setAttribute("aria-pressed", String(showing));
+});
+
+document.getElementById("loginButton")
 .addEventListener("click", async function() {
 
-  const email = document.getElementById("email").value;
-  const password = document.getElementById("password").value;
+  const email = document.getElementById("email").value.trim();
+  const password = passwordInput.value;
   const errorBox = document.getElementById("error");
+  const loginButton = this;
 
   errorBox.textContent = "";
 
@@ -115,23 +159,27 @@ document
     return;
   }
 
-  const { error } = await db.auth.signInWithPassword({
-    email: email,
-    password: password
-  });
+  loginButton.disabled = true;
+  loginButton.textContent = "Logging in...";
 
-  if (error) {
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
 
-    errorBox.textContent = error.message;
-
-  } else {
-
-    window.location.href = "admin-dashboard.html";
-
+    if (error) {
+      errorBox.textContent = error.message;
+    } else {
+      window.location.href = "admin-dashboard.html";
+    }
+  } catch (error) {
+    errorBox.textContent = error.message || "Login failed.";
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "Login";
   }
-
 });
-
 </script>
 
 </body>
